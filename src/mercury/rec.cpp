@@ -50,6 +50,7 @@ void init_rec(py::module& m){
         .def("setRecRelCutoff", &RecLS::setRecRelCutoff)
         .def("setRecCutoffRadius", &RecLS::setRecCutoffRadius)
         .def("setEnergyCalibration", &RecLS::setEnergyCalibration)   
+        .def("setSumLRFSkipDisabled", &RecLS::setSumLRFSkipDisabled)
 
         .def("setRMstepX", &RecLS::setRMstepX)
         .def("setRMstepY", &RecLS::setRMstepY)
@@ -104,6 +105,7 @@ void init_rec(py::module& m){
         .def("setRecRelCutoff", &RecML::setRecRelCutoff)
         .def("setRecCutoffRadius", &RecML::setRecCutoffRadius)
         .def("setEnergyCalibration", &RecML::setEnergyCalibration)   
+        .def("setSumLRFSkipDisabled", &RecML::setSumLRFSkipDisabled)
 
         .def("setRMstepX", &RecML::setRMstepX)
         .def("setRMstepY", &RecML::setRMstepY)
@@ -170,6 +172,7 @@ void init_rec(py::module& m){
         .def("setRecRelCutoff", &RecLS_MP::setRecRelCutoff)
         .def("setRecCutoffRadius", &RecLS_MP::setRecCutoffRadius)
         .def("setEnergyCalibration", &RecLS_MP::setEnergyCalibration) 
+        .def("setSumLRFSkipDisabled", &RecLS_MP::setSumLRFSkipDisabled)
 
         .def("setRMstepX", &RecLS_MP::setRMstepX)
         .def("setRMstepY", &RecLS_MP::setRMstepY)
@@ -212,6 +215,7 @@ void init_rec(py::module& m){
         .def("setRecRelCutoff", &RecML_MP::setRecRelCutoff)
         .def("setRecCutoffRadius", &RecML_MP::setRecCutoffRadius)
         .def("setEnergyCalibration", &RecML_MP::setEnergyCalibration) 
+        .def("setSumLRFSkipDisabled", &RecML_MP::setSumLRFSkipDisabled)
 
         .def("setRMstepX", &RecML_MP::setRMstepX)
         .def("setRMstepY", &RecML_MP::setRMstepY)
