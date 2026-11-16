@@ -44,6 +44,7 @@ public:
     void setRecRelCutoff(double val) {for (auto r : recs) r->setRecRelCutoff(val);}
     void setRecCutoffRadius(double val) {for (auto r : recs) r->setRecCutoffRadius(val);}
     void setEnergyCalibration(double val) {for (auto r : recs) r->setEnergyCalibration(val);}
+    void setSumLRFSkipDisabled(bool val) {for (auto r : recs) r->setSumLRFSkipDisabled(val);}
 
     void Abort() {abort = true;};
     int getProgress();

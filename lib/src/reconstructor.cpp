@@ -101,8 +101,11 @@ double Reconstructor::getSumSignal()
 double Reconstructor::getSumLRF(double x, double y, double z)
 {
     double sum = 0.;
-    for (int i=0; i<nsensors; i++)
+    for (int i=0; i<nsensors; i++) {
+        if (sumlrf_skip_disabled && lrm->IsDisabled(i))
+            continue;
         sum += lrm->Eval(i, x, y, z);
+    }
     return sum;
 }
 
