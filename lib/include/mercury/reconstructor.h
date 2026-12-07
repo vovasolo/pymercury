@@ -63,6 +63,8 @@ public:
     void setRecRelCutoff(double val) {rec_rel_cutoff = val;}
     void setRecCutoffRadius(double val) {rec_cutoff_radius = val;}
     void setEnergyCalibration(double val) {ecal = val;}
+    // true: getSumLRF leaves out disabled sensors, as it does in HighE_ER/MercuryCode
+    void setSumLRFSkipDisabled(bool val) {sumlrf_skip_disabled = val;}
 //    void setGain(int id, double val) {sensor.at(id).gain = val;}
 //    void setGuessPosition(double x, double y, double z=0.) 
 //            {guess_x = x; guess_y = y; guess_z = z; guess_pos_auto = false;}
@@ -108,6 +110,9 @@ protected:
     double guess_z;
     double guess_e;
     double ecal = 3.75e-5; // approximate scaling factor between SumSignal and energy
+
+// getSumLRF over every sensor (false) or only the sensors not disabled in the LRF model (true)
+    bool sumlrf_skip_disabled = false;
 
 // dynamic passives
     double rec_cutoff_radius = 1.0e12; // all by default
