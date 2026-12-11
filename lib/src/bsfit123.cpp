@@ -44,7 +44,7 @@ void Constraints::AddEquality(MatrixXd DE, VectorXd de0)
         MatrixXd TE = CE;
         VectorXd te0 = ce0;
         CE.resize(CE.rows(), CE.cols()+DE.cols());
-        ce0.resize(ce0.cols()+de0.cols());
+        ce0.resize(ce0.rows()+de0.rows());
         CE << TE, DE;
         ce0 << te0, de0;
     }
@@ -182,7 +182,7 @@ void ConstrainedFit2D::ForceTopDown(double x0, double y0)
     int nbasx = bs->GetBSX().GetNbas();
     int nbasy = bs->GetBSY().GetNbas();;
     int nintx = bs->GetNintX();
-    int ninty = bs->GetNintX();
+    int ninty = bs->GetNintY();
 
     double xmin = bs->GetXmin();
     double xmax = bs->GetXmax();
@@ -632,8 +632,13 @@ void BSfit2D::SetBinningAuto()
 {
     // number of bins can't be less then number of basis functions in the spline
     // we set it (somewhat arbitrarily) to 2 times number of intervals in each direction
-    // this gives 4 bins per elementary rectange (safe down to 3x3 TP splines)
-    SetBinning(bs->GetNintX()*2, bs->GetNintY()*2);
+    // this gives 4 bins per elementary rectangle down to 3x3 TP splines)
+    // for smaller nints lambda safebins increases this factor to keep nbins >= nint+3
+
+    auto safebins = [](int nint) {return nint > 2 ? 2 : nint > 1 ? 3 : 4;};
+    int xint = bs->GetNintX();
+    int yint = bs->GetNintY();
+    SetBinning(xint * safebins(xint), yint * safebins(yint));
 }
 
 void BSfit2D::AddData(double const x, double const y, double const f)

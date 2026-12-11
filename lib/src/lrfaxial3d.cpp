@@ -60,6 +60,8 @@ void LRFaxial3d::SetCompression(Compress1d *compress)
     this->compress = compress;
     delete bs2r;
     bs2r = new Bspline2d(Rho(rmin), Rho(rmax), nint, RhoZ(zmin), RhoZ(zmax), nintz);
+
+    Init();
 }
 
 double LRFaxial3d::RhoZ(double z) const
@@ -230,7 +232,7 @@ ProfileHist *LRFaxial3d::GetHist()
 double LRFaxial3d::GetRatio(LRF* other_base) const
 {
     LRFaxial3d *other = dynamic_cast<LRFaxial3d*>(other_base);
-    if (!other || !(other->bs2fit))
+    if (!bs2fit || !other || !(other->bs2fit))
         return -1;
     
     ProfileHist *h0 = bs2fit->GetHist();

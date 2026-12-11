@@ -108,6 +108,10 @@ LRFormulaV::LRFormulaV(const Json &json)
         names = json["parnames"].array_items();
     if (json["parvals"].is_array())
         vals = json["parvals"].array_items();
+    // check if number of variables and number of their values coincide
+    // ToDo: re-organize in json as array of pairs name-value
+    if (names.size() != vals.size())
+        throw std::runtime_error(std::string("FormulaV: numbers of parameter names and values differ in JSON"));
     for (size_t i = 0; i<names.size(); i++) {
         parnames.push_back(names[i].string_value());
         parvals.push_back(vals[i].number_value());

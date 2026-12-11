@@ -17,6 +17,7 @@ public:
     virtual void DoTransform(double *x, double *y, double *z) const = 0;
     virtual void DoInvTransform(double *x, double *y, double *z) const = 0;
     virtual void ToJsonObject(Json_object &json) const = 0;
+    virtual bool isTranslate() const = 0; 
 
     static Transform* Factory(const Json &json);
 
@@ -35,6 +36,7 @@ public:
     virtual void DoTransform(double *x, double *y, double *z) const;
     virtual void DoInvTransform(double *x, double *y, double *z) const;
     virtual void ToJsonObject(Json_object &json) const;
+    virtual bool isTranslate() const;
 
 private:
     double dx;
@@ -51,6 +53,8 @@ public:
     virtual void DoTransform(double *x, double *y, double *z) const;
     virtual void DoInvTransform(double *x, double *y, double *z) const;
     virtual void ToJsonObject(Json_object &json) const;
+    virtual bool isTranslate() const;
+
 private:
     double phi;
 
@@ -73,6 +77,8 @@ public:
     virtual void DoTransform(double *x, double *y, double *z) const;
     virtual void DoInvTransform(double *x, double *y, double *z) const;
     virtual void ToJsonObject(Json_object &json) const;
+    virtual bool isTranslate() const;
+
 
 private:
     double phi;

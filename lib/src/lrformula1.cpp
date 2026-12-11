@@ -222,7 +222,7 @@ double LRFormula1::evalDrv(double r) const
         case Gauss:
             return -a*exp(-t*t/2)*t/s;
         case Sech:
-            return -a/tanh(t)/cosh(t)/s;
+            return -a*tanh(t)/cosh(t)/s;
         case Sech2:
             sch = 1/cosh(t);
             return -2*a*sch*sch*tanh(t)/s;
@@ -277,7 +277,7 @@ bool LRFormula1::fitData(const std::vector <LRFdata> &data)
     lm.parameters.xtol = 1e-10;
 
     auto status = lm.minimize(p);
-    if (status != 1) {
+    if (status < 1 || status > 4) {
 //        error_msg = std::string("Formula1: LM fit failed with status ") + std::to_string(status);
         throw std::runtime_error(std::string("Formula1: LM fit failed with status ") + std::to_string(status));
         return false;
@@ -348,7 +348,7 @@ bool LRFormula1::doFit()
     lm.parameters.xtol = 1e-10;
 
     auto status = lm.minimize(p);
-    if (status != 1) {
+    if (status < 1 || status > 4) {
 //        error_msg = std::string("Formula1: LM fit failed with status ") + std::to_string(status);
         throw std::runtime_error(std::string("Formula1: LM fit failed with status ") + std::to_string(status));
         return false;

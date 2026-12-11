@@ -25,6 +25,13 @@ Transform* Transform::Factory(const Json &json)
     }
 }
 
+// ========= is it translation? ===========
+// (do not transform gradient if it is)
+
+bool TranslateLRF::isTranslate() const { return true; };
+bool RotateLRF::isTranslate() const { return false; };
+bool ReflectLRF::isTranslate() const { return false; };
+
 // ============== Translate ===============
 
 TranslateLRF::TranslateLRF(double dx, double dy)

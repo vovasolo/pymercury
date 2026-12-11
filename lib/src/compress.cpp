@@ -71,7 +71,7 @@ double DualSlopeCompress::Rho(double r) const
     double val = b + dr*a - sqrt(dr*dr + lam2);
     return std::max(0., k>=1 ? val : -val);
 }
-
+// To Do: change name to "decompress" ?
 double DualSlopeCompress::Rho2R(double rho) const
 {
     double q = rho - b;
@@ -85,7 +85,7 @@ double DualSlopeCompress::RhoDrv(double r) const
     double dr = r - r0;
 // Andrey has spotted that this can lead to division by zero if lam2=0
 // Mitigated by adding a small positive lower limit to lam2 in Init() 
-    return dr/sqrt(dr*dr + lam2) + a;
+    return a - dr/sqrt(dr*dr + lam2);
 }
 
 void  DualSlopeCompress::ToJsonObject(Json_object &json) const

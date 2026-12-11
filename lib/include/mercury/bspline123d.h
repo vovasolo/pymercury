@@ -83,6 +83,7 @@ protected:
     int nint = 0;	// number of intervals
     int nbas = 0;	// number of basis splines
 public:
+    double drvx;   // nint/dx, needed for correct derivative computation
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW
 };
 

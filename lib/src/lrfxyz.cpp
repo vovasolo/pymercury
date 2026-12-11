@@ -248,7 +248,7 @@ void LRFxyz::ToJsonObject(Json_object &json) const
 double LRFxyz::GetRatio(LRF* other_base) const
 {
     LRFxyz *other = dynamic_cast<LRFxyz*>(other_base);
-    if (!other || !(other->bsfit3d))
+    if (!bsfit3d || !other || !(other->bsfit3d))
         return -1;
     
     ProfileHist *h0 = bsfit3d->GetHist();

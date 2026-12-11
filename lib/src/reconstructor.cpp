@@ -132,12 +132,10 @@ double Reconstructor::getDistFromSensor(int id, double x, double y)
 double Reconstructor::getChi2(double x, double y, double z, double energy, bool weighted)
 {
     double sum = 0;
-    double r[3];
-    r[0] = x; r[1] = y; r[2] = z;
 //    std::cout << "X:" << x << "    Y:" << y << "   E:" << energy << std::endl;
 
     for (int i : Active) {
-        double LRFhere = lrm->Eval(i, r)*energy; // LRF(X, Y, Z) * energy;
+        double LRFhere = lrm->Eval(i, x, y, z)*energy; // LRF(X, Y, Z) * energy;
 //        std::cout << i << " " << LRFhere << std::endl;
         if (LRFhere <= 0.)
             return LastMiniValue *= 1.25; //if LRFs are not defined for this coordinates
@@ -179,12 +177,10 @@ double Reconstructor::getChi2autoE(double x, double y, double z, bool weighted)
 double Reconstructor::getLogLH(double x, double y, double z, double energy)
 {
     double sum = 0;
-    double r[3];
-    r[0] = x; r[1] = y; r[2] = z;
 //    std::cout << "X:" << x << "    Y:" << y << "   E:" << energy << std::endl;
 
     for (int i : Active) {
-        double LRFhere = lrm->Eval(i, r)*energy; // LRF(X, Y, Z) * energy;
+        double LRFhere = lrm->Eval(i, x, y, z)*energy; // LRF(X, Y, Z) * energy;
         if (LRFhere <= 0.)
             return LastMiniValue *= 1.25; //if LRFs are not defined for this coordinates
 

@@ -33,6 +33,9 @@ void LRFaxial::Init()
     xmax = x0+rmax;
     ymin = y0-rmax;
     ymax = y0+rmax;
+
+    ready = false;
+    clearData();
 }
 
 void LRFaxial::SetOrigin(double x0, double y0)
@@ -68,6 +71,8 @@ void LRFaxial::SetCompression(Compress1d *compress)
     this->compress = compress;
     delete bsr;
     bsr = new Bspline1d(Rho(rmin), Rho(rmax), nint);
+
+    Init();
 }
 
 void LRFaxial::SetSpline(Bspline1d *spline) 
@@ -164,16 +169,18 @@ double LRFaxial::Rho(double x, double y) const
                       : R(x, y) );
 }
 
+// HACK: adding small positive correction to R
+// to avoid division by zero at the center
 double LRFaxial::RhoDrvX(double x, double y) const
 {
-    double drdx = (x-x0)/R(x, y);
+    double drdx = (x-x0)/(R(x, y)+1e-10);
     return ( compress ? compress->RhoDrv(R(x, y))*drdx
                       : drdx );
 }
 
 double LRFaxial::RhoDrvY(double x, double y) const
 {
-    double drdy = (y-y0)/R(x, y);
+    double drdy = (y-y0)/(R(x, y)+1e-10);
     return ( compress ? compress->RhoDrv(R(x, y))*drdy
                       : drdy );
 }
@@ -294,7 +301,7 @@ ProfileHist *LRFaxial::GetHist()
 double LRFaxial::GetRatio(LRF* other_base) const
 {
     LRFaxial *other = dynamic_cast<LRFaxial*>(other_base);
-    if (!other || !(other->bsfit))
+    if (!bsfit || !other || !(other->bsfit))
         return -1;
     
     ProfileHist *h0 = bsfit->GetHist();

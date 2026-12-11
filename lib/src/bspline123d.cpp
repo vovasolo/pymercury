@@ -70,6 +70,7 @@ void BsplineBasis1d::Init(double xmin, double xmax, int n_int)
     xr = xmax;
     nint = n_int;
     dx = xr-xl;
+    drvx = nint/dx;
     nbas = nint + 3;
     fValid = true;
 }
@@ -134,7 +135,7 @@ double BsplineBasis1d::BasisDrv(double x, int n) const
     if (!Locate(x, &ix, &xf) || n<ix || n>ix+3)
         return 0.;
 
-    return PowerVecDrv(xf).dot(B.row(n-ix));
+    return PowerVecDrv(xf).dot(B.row(n-ix)) * drvx;
 }
 
 std::vector <double> BsplineBasis1d::BasisDrv (std::vector <double> &vx, int n) const
@@ -154,7 +155,7 @@ double BsplineBasis1d::BasisDrv2(double x, int n) const
     if (!Locate(x, &ix, &xf) || n<ix || n>ix+3)
         return 0.;
 
-    return PowerVecDrv2(xf).dot(B.row(n-ix));
+    return PowerVecDrv2(xf).dot(B.row(n-ix)) * drvx * drvx;
 }
 
 // --------------- Bspline1d ----------------
@@ -229,7 +230,7 @@ double Bspline1d::EvalDrv(double x) const
     if (!Locate(x, &ix, &xf))
         return 0.;
 
-    return PowerVecDrv(xf).dot(P[ix]);
+    return PowerVecDrv(xf).dot(P[ix]) * drvx;
 }
 
 std::vector <double> Bspline1d::EvalDrv (std::vector <double> &vx) const
@@ -505,8 +506,9 @@ double Bspline2d::EvalDrvX(double x, double y) const
     double xf, yf;
     if (!bsx.Locate(x, &ix, &xf) || !bsy.Locate(y, &iy, &yf))
         return 0.;
-
-    return PowerVecDrv(xf).transpose()*P[ix + iy*nintx]*PowerVec(yf);
+    // calculate drv on a unit segment, then scale 
+    double t = PowerVecDrv(xf).transpose()*P[ix + iy*nintx]*PowerVec(yf);
+    return t * bsx.drvx;
 }
 
 std::vector <double> Bspline2d::EvalDrvX (std::vector <double> &vx, std::vector <double> &vy) const
@@ -525,8 +527,9 @@ double Bspline2d::EvalDrvY(double x, double y) const
     double xf, yf;
     if (!bsx.Locate(x, &ix, &xf) || !bsy.Locate(y, &iy, &yf))
         return 0.;
-
-    return PowerVec(xf).transpose()*P[ix + iy*nintx]*PowerVecDrv(yf);
+    // calculate drv on a unit segment, then scale 
+    double t =  PowerVec(xf).transpose()*P[ix + iy*nintx]*PowerVecDrv(yf);
+    return t * bsy.drvx;
 }
 
 std::vector <double> Bspline2d::EvalDrvY (std::vector <double> &vx, std::vector <double> &vy) const
@@ -677,7 +680,7 @@ double BsplineBasis3d::BasisDrvX(double x, double y, double z, int n) const
 
 double BsplineBasis3d::BasisDrvY(double x, double y, double z, int n) const
 {
-    return bsxy.BasisDrvX(x, y, n%nbasxy)*bsz.Basis(z, n/nbasxy);
+    return bsxy.BasisDrvY(x, y, n%nbasxy)*bsz.Basis(z, n/nbasxy);
 }
 
 double BsplineBasis3d::BasisDrvZ(double x, double y, double z, int n) const
@@ -804,8 +807,8 @@ double Bspline3d::EvalDrvZ(double x, double y, double z) const
     Vector4d xy;
     for (int i=0; i<4; i++)
         xy(i) = Zplane[iz+i]->Eval(x, y);
-
-    return xy.dot(B*PowerVecDrv(zf));
+    
+    return xy.dot(B*PowerVecDrv(zf)) * bsz.drvx;
 }
 
 bool Bspline3d::SetZplaneCoef(int iz, std::vector <double> c)

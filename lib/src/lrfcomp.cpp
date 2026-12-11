@@ -6,8 +6,8 @@
 LRFcomp* LRFcomp::clone() const 
 { 
     LRFcomp *copy = new LRFcomp(*this);
-    for (size_t i=0; i<GetCount(); i++)
-        copy->AddLayer(this->GetLayer(i));
+    for (size_t i=0; i<stack.size(); i++)
+        copy->stack[i] = stack[i]->clone();
     return copy;
 }
 
@@ -67,10 +67,12 @@ LRF* LRFcomp::GetLayer(int id) const
     }
 }
 
-void LRFcomp::AddLayer(LRF* lrf)
 // add a new layer and make it active
+void LRFcomp::AddLayer(LRF* lrf)
+// NB: pass only newly created or cloned objects. Do not pass ojects that are in use!  
+// (the passed object is directly added as a layer)
 {
-    stack.push_back(lrf->clone());
+    stack.push_back(lrf);
     active_layer = stack.size() - 1;
 }
 
@@ -104,12 +106,12 @@ bool LRFcomp::isValid() const
 */
 
 bool LRFcomp::inDomain(double x, double y, double z) const
-// for now true is returned if any of the components responds true
+// true is returned if all the components respond true
 {
     for (size_t i=0; i<GetCount(); i++)
         if (!GetLayer(i)->inDomain(x, y, z))
-            return true;
-    return false;
+            return false;
+    return true;
 }
 
 double LRFcomp::getRmax() const

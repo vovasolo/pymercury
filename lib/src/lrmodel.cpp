@@ -8,6 +8,7 @@
 //#include <complex>
 #include <cstddef>
 #include <iostream>
+#include <vector>
 
 double LRSensor::GetRadius() const
 {
@@ -70,17 +71,6 @@ bool LRModel::isModelReady()
     return true;
 }
 
-void LRModel::ResetGroups()
-{
-    for (int gid=0; gid<GetGroupCount(); gid++) {
-        std::set <int> members = GroupMembers(gid);
-        for (int i : members)
-            RemoveFromGroup(i);
-        delete Group.at(gid).glrf;
-    }
-    Group.clear();
-}
-
 void LRModel::AddSensor(int id, double x, double y)
 {
     Sensor.at(id).id = id; // this is a canary to make sure that all sensors are initialized
@@ -117,19 +107,6 @@ int LRModel::CreateGroup()
     g.id = Group.size();
     Group.push_back(g);  
     return g.id;
-}
-
-bool LRModel::DissolveGroup(int gid)
-{
-    if (gid >= Group.size())
-        return false;
-
-    std::set <int> members = GroupMembers(gid);
-    for (int i : members)
-        RemoveFromGroup(i);
-
-    // the group gets automatically erased from the Group vector with removal of the last sensor
-    return true;
 }
 
 bool LRModel::AddToGroup(int id, int gid, Transform *tr)
@@ -175,14 +152,61 @@ bool LRModel::RemoveFromGroup(int id, UngroupPolicy policy)
     }
 
     GroupMembers(gid).erase(id);
-    if (GroupMembers(gid).size() == 0) {
+    if (GroupMembers(gid).size() == 0) { 
+// if the group got empty we need to remove it but we also need to keep
+// correct group id's in the remaining groups and sensors that belong to them 
+// so we move the last group into the empty space and update the id's
         delete Group.at(gid).glrf;
-        Group.erase(Group.begin()+gid);
+        size_t last = Group.size()-1;
+        //std::cout << "gid = " << gid << ", last = " << last << std::endl;
+        if (gid != last) {
+            Group[gid] = Group[last];
+            Group[gid].id = gid;
+            for (auto i: Group[gid].members)
+                Sensor[i].group_id = gid;
+        }
+       
+        Group.erase(Group.end());
     }
 
     return true;
 }
 
+bool LRModel::DissolveGroup(int gid)
+{
+    if (gid >= Group.size())
+        return false;
+
+    std::set <int> members = GroupMembers(gid);
+    for (int i : members)
+        RemoveFromGroup(i);
+
+    // the group gets automatically erased from the Group vector with removal of the last sensor
+    return true;
+}
+
+void LRModel::ResetGroups()
+{
+    for (int gid=GetGroupCount()-1; gid>=0; gid--)
+        DissolveGroup(gid);
+}
+
+/*
+void LRModel::ResetGroups()
+{
+    for (int gid=GetGroupCount()-1; gid>=0; gid--) {
+        std::set <int> members = GroupMembers(gid);
+        std::cout << "RG: gid = " << gid << std::endl;
+        for (int i : members) {
+            std::cout << "  remove pmt " << i << std::endl;
+            RemoveFromGroup(i);
+        }
+        std::cout << "group count: " << GetGroupCount() << std::endl;
+        // delete Group.at(gid).glrf;
+    }
+    Group.clear();
+}
+*/
 std::vector <int> LRModel::GetDisabledList()
 {
     std::vector <int> tmp;
@@ -291,24 +315,53 @@ double LRModel::Eval(int id, double x, double y, double z)
 {
     if (GetTransform(id))
         GetTransform(id)->DoTransform(&x, &y, &z);
+    return GetLRF(id) ? GetLRF(id)->eval(x, y, z)*GetGain(id) : 0;
+}
+
+std::vector<double> LRModel::EvalGradient(int id, double x, double y, double z)
+{
     LRF *f = GetLRF(id);
-    return f ? f->eval(x, y, z)*GetGain(id) : 0;
+    if (!f)
+        return std::vector<double> ({0., 0.});
+
+    Transform *trf = GetTransform(id);
+    if (trf)
+        trf->DoTransform(&x, &y, &z);
+
+    double dx = f->evalDrvX(x, y, z)*GetGain(id);
+    double dy = f->evalDrvY(x, y, z)*GetGain(id);
+
+    if (trf && !trf->isTranslate())
+        trf->DoInvTransform(&dx, &dy, &z);
+    return std::vector<double> ({dx, dy}); 
 }
 
 double LRModel::EvalDrvX(int id, double x, double y, double z)
 {
-    if (GetTransform(id))
-        GetTransform(id)->DoTransform(&x, &y, &z);
     LRF *f = GetLRF(id);
-    return f ? f->evalDrvX(x, y, z)*GetGain(id) : 0;
+    if (!f)
+        return 0;
+
+    Transform *trf = GetTransform(id);
+    if (!trf || trf->isTranslate())
+        return f->evalDrvX(x, y, z)*GetGain(id);
+
+    std::vector<double> grad = EvalGradient(id, x, y, z);
+    return grad[0];
 }
 
 double LRModel::EvalDrvY(int id, double x, double y, double z)
 {
-    if (GetTransform(id))
-        GetTransform(id)->DoTransform(&x, &y, &z);
     LRF *f = GetLRF(id);
-    return f ? f->evalDrvY(x, y, z)*GetGain(id) : 0;
+    if (!f)
+        return 0;
+
+    Transform *trf = GetTransform(id);
+    if (!trf || trf->isTranslate())
+        return f->evalDrvY(x, y, z)*GetGain(id);
+
+    std::vector<double> grad = EvalGradient(id, x, y, z);
+    return grad[1];
 }
 
 double LRModel::EvalAxial(int id, double r)
@@ -427,7 +480,8 @@ std::vector <double> LRModel::EvalDrvYList(std::vector <int> list, double x, dou
 }
 
 // Evaluation: indirect coordinates versions
-
+// ToDo: remove
+/*
 bool LRModel::InDomain(int id, double *pos_world)
 {
     double x = pos_world[0];
@@ -455,10 +509,7 @@ double LRModel::EvalDrvX(int id, double *pos_world)
     double x = pos_world[0];
     double y = pos_world[1];
     double z = pos_world[2];
-    if (GetTransform(id))
-        GetTransform(id)->DoTransform(&x, &y, &z);
-    LRF *f = GetLRF(id);
-    return f ? f->evalDrvX(x, y, z)*GetGain(id) : 0.;
+    return EvalDrvX(id, x, y, z);
 }
 
 double LRModel::EvalDrvY(int id, double *pos_world)
@@ -466,12 +517,9 @@ double LRModel::EvalDrvY(int id, double *pos_world)
     double x = pos_world[0];
     double y = pos_world[1];
     double z = pos_world[2];
-    if (GetTransform(id))
-        GetTransform(id)->DoTransform(&x, &y, &z);
-    LRF *f = GetLRF(id);
-    return f ? f->evalDrvY(x, y, z)*GetGain(id) : 0.;
+    return EvalDrvY(id, x, y, z);
 }
-
+*/
 bool LRModel::FitNotBinnedData(int id, const std::vector <Vec4data> &data)
 {
     if (IsDisabled(id)) { // don't use disabled sensors in the fit
@@ -564,7 +612,7 @@ void LRModel::FitGroup(int gid)
     if (f)
         f->doFit();
     else 
-        throw std::runtime_error(std::string("ClearGroupFitData: group with id = ") + std::to_string(gid) + "does not exist or has no LRF");
+        throw std::runtime_error(std::string("FitGroup: group with id = ") + std::to_string(gid) + "does not exist or has no LRF");
 }
 
 void LRModel::ClearSensorFitData(int id)
@@ -588,7 +636,7 @@ void LRModel::ClearGroupFitData(int gid)
 void LRModel::ClearAllFitData()
 {
     for (LRSensor s : Sensor)
-        if (s.group_id >= 0 && s.lrf)
+        if (s.group_id < 0 && s.lrf)
             s.lrf->clearData();
     for (LRGroup g : Group)
         if (g.glrf)
