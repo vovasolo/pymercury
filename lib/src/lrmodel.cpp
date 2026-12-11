@@ -8,6 +8,11 @@
 //#include <complex>
 #include <cstddef>
 #include <iostream>
+#include <random>
+#include <algorithm>
+#include <numeric>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 double LRSensor::GetRadius() const
@@ -427,6 +432,45 @@ std::vector <double> LRModel::EvalAll(double x, double y, double z)
     for (int i=0; i<len; i++)
         tmp[i] = Eval(i, x, y, z);
     return tmp;
+}
+
+std::vector <double> LRModel::EvalAllNormalised(double x, double y, double z)
+{
+    std::vector <double> fractions = EvalAll(x, y, z);
+    for (int id : GetDisabledList())
+        fractions[id] = 0.;
+
+    double sum = std::accumulate(fractions.begin(), fractions.end(), 0.);
+    if (sum <= 0)
+        throw std::domain_error("EvalAllNormalised: LRFs sum to " + std::to_string(sum) + " at (x, y, z) = ("
+                                + std::to_string(x) + ", " + std::to_string(y) + ", " + std::to_string(z)
+                                + "), so they cannot be normalised");
+
+    for (double &fraction : fractions)
+        fraction /= sum;
+    return fractions;
+}
+
+std::vector <int> LRModel::SimulatePhotons(double x, double y, double z, int nphotons, long long seed)
+{
+    std::vector <int> counts(GetSensorCount(), 0);
+
+    // negative LRF values (possible in unconstrained fits) get zero probability
+    std::vector <double> probabilities = EvalAllNormalised(x, y, z);
+    for (double &probability : probabilities)
+        probability = std::max(probability, 0.);
+
+    std::mt19937_64 rng;
+    if (seed < 0)
+        rng.seed(std::random_device{}());
+    else
+        rng.seed(seed);
+
+    // each photon lands in one sensor, chosen with these probabilities (a multinomial draw)
+    std::discrete_distribution <int> pick_sensor(probabilities.begin(), probabilities.end());
+    for (int photon = 0; photon < nphotons; photon++)
+        counts[pick_sensor(rng)]++;
+    return counts;
 }
 
 std::vector <double> LRModel::EvalList(std::vector <int> list, double x, double y, double z)
