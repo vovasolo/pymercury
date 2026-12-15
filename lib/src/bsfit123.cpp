@@ -287,7 +287,8 @@ bool BSfit::SolveSVD()
 
     VectorXd r = A*x - y;
     residual = sqrt(r.squaredNorm());
-    return true;
+    status = true; 
+    return status;
 }
 
 bool BSfit::SolveQR()
@@ -295,8 +296,9 @@ bool BSfit::SolveQR()
 // solve the system using QR decomposition
     x = A.colPivHouseholderQr().solve(y);
     VectorXd r = A*x - y;
-    residual = sqrt(r.squaredNorm()); 
-    return true;
+    residual = sqrt(r.squaredNorm());
+    status = true; 
+    return status;
 }
 
 bool BSfit::SolveSparseQR()
@@ -351,11 +353,13 @@ bool BSfit::SolveQuadProg(MatrixXd &CI, VectorXd &ci0, MatrixXd &CE, VectorXd &c
     if (!std::isfinite(cost) || !x.allFinite()) {
         error_msg = "QuadProg: no solution (constraints are inconsistent or the problem is degenerate)";
         residual = std::numeric_limits<double>::quiet_NaN();
-        return false;
+        status = false;
+        return status;
     }
 // report the same quantity as the unconstrained solvers: ||Ax - y||
     residual = (A*x - y).norm();
-    return true;
+    status = true;
+    return status;
 }
 
 // void BSfit::DumpQuadProg()
@@ -912,7 +916,7 @@ void BSfit3D::SetBinningAuto()
     auto safebins = [](int nint) {return nint > 2 ? 2 : nint > 1 ? 3 : 4;};
     int xint = bs->GetNintX();
     int yint = bs->GetNintY();
-    int zint = bs->GetNintY();
+    int zint = bs->GetNintZ();
     SetBinning(xint * safebins(xint), yint * safebins(yint), zint * safebins(zint));
 }
 
